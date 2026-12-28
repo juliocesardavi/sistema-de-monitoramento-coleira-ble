@@ -1,0 +1,865 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Relatório Técnico + Mockup — Coleira Inteligente BLE (ESP32)</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --border: #334155;
+      --fg: #f8fafc;
+      --muted: #94a3b8;
+      --primary: #3b82f6;
+      --primary-fg: #ffffff;
+      --success: #22c55e;
+      --warning: #f59e0b;
+      --error: #ef4444;
+      --chart1: #22c55e;
+      --chart2: #3b82f6;
+    }
+    html.light {
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --border: #cbd5e1;
+      --fg: #0f172a;
+      --muted: #475569;
+      --primary: #2563eb;
+      --primary-fg: #ffffff;
+      --success: #16a34a;
+      --warning: #d97706;
+      --error: #dc2626;
+      --chart1: #16a34a;
+      --chart2: #2563eb;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      background: var(--bg);
+      color: var(--fg);
+      font-size: 14px;
+      line-height: 1.55;
+    }
+    code, .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+    .container { max-width: 1120px; margin: 0 auto; padding: 0 18px; }
+    header.topbar {
+      position: sticky; top: 0; z-index: 30;
+      background: var(--card); border-bottom: 1px solid var(--border);
+    }
+    .topbar-inner {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+      gap: 10px; padding: 12px 0;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand-icon {
+      width: 34px; height: 34px; border-radius: 8px; background: var(--primary); color: var(--primary-fg);
+      display: flex; align-items: center; justify-content: center; font-weight: 700;
+    }
+    .nav { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+    .nav a, .btn {
+      font-size: 12px; padding: 6px 11px; border-radius: 8px;
+      border: 1px solid var(--border); background: transparent; color: var(--fg);
+      text-decoration: none; cursor: pointer; font-family: inherit;
+    }
+    .nav a:hover, .btn:hover { border-color: var(--primary); }
+    .btn-primary, .nav a.highlight {
+      background: var(--primary); color: var(--primary-fg); border-color: var(--primary); font-weight: 600;
+    }
+    main { padding: 24px 0 48px; display: flex; flex-direction: column; gap: 32px; }
+    .card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 18px;
+    }
+    .subcard {
+      background: var(--bg); border: 1px solid var(--border); border-radius: 10px; padding: 14px;
+    }
+    .sec-title { display: flex; align-items: center; gap: 10px; margin: 0 0 14px; font-size: 18px; }
+    .sec-num {
+      width: 28px; height: 28px; border-radius: 8px; background: var(--primary); color: var(--primary-fg);
+      display: inline-flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700;
+    }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+    .grid-5 { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; }
+    .grid-sim { display: grid; grid-template-columns: 7fr 5fr; gap: 16px; }
+    @media (max-width: 860px) {
+      .grid-2, .grid-3, .grid-5, .grid-sim { grid-template-columns: 1fr; }
+    }
+    .badge {
+      display: inline-flex; align-items: center; gap: 6px; font-size: 12px;
+      padding: 3px 10px; border-radius: 999px; border: 1px solid var(--border); background: var(--bg);
+    }
+    .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+    .muted { color: var(--muted); }
+    .c-primary { color: var(--primary); }
+    .c-success { color: var(--success); }
+    .c-warning { color: var(--warning); }
+    .c-error { color: var(--error); }
+    table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--border); vertical-align: top; }
+    th { color: var(--muted); font-weight: 600; }
+    .pkt-grid-6 { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; text-align: center; font-size: 12px; }
+    .pkt-grid-7 { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; text-align: center; font-size: 12px; }
+    .pkt-cell { background: var(--card); border: 1px solid var(--border); border-radius: 6px; padding: 7px 4px; }
+    .tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
+    .mock-tab[data-active="true"] { background: var(--primary); color: var(--primary-fg); border-color: var(--primary); font-weight: 600; }
+    .hidden { display: none !important; }
+    input[type="text"], input[type="password"], select {
+      width: 100%; padding: 8px 10px; border-radius: 8px; border: 1px solid var(--border);
+      background: var(--card); color: var(--fg); font-size: 12px; margin-top: 4px;
+    }
+    input[type="range"] { width: 100%; accent-color: var(--primary); }
+    .bar-bg { width: 100%; height: 9px; border-radius: 99px; background: var(--card); border: 1px solid var(--border); overflow: hidden; }
+    .bar-fill { height: 100%; transition: width 0.15s; }
+    .log-box {
+      height: 250px; overflow-y: auto; background: var(--bg); border: 1px solid var(--border);
+      border-radius: 8px; padding: 10px; font-size: 12px;
+    }
+    .toast {
+      position: fixed; bottom: 18px; right: 18px; z-index: 50; padding: 10px 16px;
+      border-radius: 8px; background: var(--primary); color: var(--primary-fg); font-size: 12px; font-weight: 600;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.3);
+    }
+    ul { margin: 8px 0 0; padding-left: 18px; }
+    li { margin-bottom: 6px; }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <div class="brand">
+        <div class="brand-icon">BLE</div>
+        <div>
+          <div style="font-weight:700;font-size:15px;">Coleira Inteligente BLE — ESP32</div>
+          <div class="muted" style="font-size:12px;">Relatório Técnico, Dicas de Engenharia &amp; Mockup Interativo</div>
+        </div>
+      </div>
+      <nav class="nav">
+        <a href="#sec-topologia">1. Topologia</a>
+        <a href="#sec-ble">2. Protocolo BLE</a>
+        <a href="#sec-fsm">3. Lógica FSM</a>
+        <a href="#sec-mockup" class="highlight">4. Mockup Interativo</a>
+        <a href="#sec-dicas">5. Dicas</a>
+        <a href="#sec-roadmap">6. Roadmap</a>
+        <button id="btnTheme" class="btn" title="Alternar tema Claro/Escuro">Tema Claro</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Hero -->
+    <section class="card">
+      <div style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px;">
+        <span class="badge" style="border-color:var(--primary);color:var(--primary);">2× ESP32 WROOM (COM15 / COM19)</span>
+        <span class="badge" style="border-color:var(--warning);color:var(--warning);">1× ESP32-C3 Super Mini (COM10)</span>
+        <span class="badge" style="border-color:var(--success);color:var(--success);">Comunicação 100% BLE entre Nós</span>
+      </div>
+      <h1 style="margin:0 0 8px;font-size:22px;">Sistema de Monitoramento Direcional de Portão via RSSI BLE</h1>
+      <p class="muted" style="margin:0;">
+        Este projeto monitora se o cachorro <strong style="color:var(--fg);">fugiu pelo portão</strong> ou <strong style="color:var(--fg);">retornou ao quintal</strong> analisando a sequência de intensidade de sinal (<code>RSSI</code>) emitida pela coleira (ESP32-C3) e recebida por duas âncoras ESP32 WROOM. A <strong style="color:var(--fg);">Âncora 1</strong> concentra o Wi-Fi, a máquina de estados, os alertas e a interface web de parametrização/debug, enquanto a <strong style="color:var(--fg);">Âncora 2</strong> opera exclusivamente em BLE enviando telemetria para a Âncora 1.
+      </p>
+    </section>
+
+    <!-- 1. Topologia -->
+    <section id="sec-topologia">
+      <h2 class="sec-title"><span class="sec-num">1</span> Topologia Física e Mapeamento de Hardware</h2>
+      <div class="grid-2">
+        <div class="card">
+          <div class="muted" style="font-size:12px;font-weight:600;margin-bottom:8px;">DISPOSIÇÃO NO QUINTAL E PORTÃO</div>
+          <svg viewBox="0 0 520 300" style="width:100%;height:auto;display:block;" xmlns="http://www.w3.org/2000/svg">
+            <rect x="16" y="236" width="488" height="52" rx="6" fill="var(--bg)" stroke="var(--border)" stroke-dasharray="4 4" />
+            <text x="260" y="268" text-anchor="middle" fill="var(--muted)" font-size="12" font-weight="600">RUA / CALÇADA (FORA — SINAL FRACO EM A1 E A2)</text>
+            <rect x="36" y="28" width="448" height="202" rx="4" fill="var(--bg)" stroke="var(--fg)" stroke-width="2" />
+            <text x="260" y="18" text-anchor="middle" fill="var(--muted)" font-size="12" font-weight="600">QUINTAL (ÁREA SEGURA)</text>
+            <rect x="64" y="223" width="392" height="14" rx="2" fill="var(--card)" stroke="var(--error)" stroke-width="2.5" />
+            <text x="415" y="254" text-anchor="middle" fill="var(--error)" font-size="12" font-weight="700">PORTÃO</text>
+            <circle cx="260" cy="48" r="85" fill="none" stroke="var(--success)" stroke-width="1.2" stroke-dasharray="5 4" opacity="0.55" />
+            <circle cx="260" cy="204" r="62" fill="none" stroke="var(--primary)" stroke-width="1.2" stroke-dasharray="5 4" opacity="0.55" />
+            <rect x="204" y="34" width="112" height="30" rx="6" fill="var(--card)" stroke="var(--success)" stroke-width="2" />
+            <text x="260" y="53" text-anchor="middle" fill="var(--success)" font-size="12" font-weight="700">Âncora 1 (Wi-Fi)</text>
+            <text x="260" y="79" text-anchor="middle" fill="var(--muted)" font-size="12">WROOM • COM15</text>
+            <rect x="204" y="188" width="112" height="30" rx="6" fill="var(--card)" stroke="var(--primary)" stroke-width="2" />
+            <text x="260" y="207" text-anchor="middle" fill="var(--primary)" font-size="12" font-weight="700">Âncora 2 (BLE)</text>
+            <text x="260" y="180" text-anchor="middle" fill="var(--muted)" font-size="12">WROOM • COM19</text>
+            <polygon points="392,114 410,124 410,144 392,154 374,144 374,124" fill="var(--card)" stroke="var(--warning)" stroke-width="2.5" />
+            <text x="392" y="138" text-anchor="middle" fill="var(--fg)" font-size="12" font-weight="700">C3</text>
+            <text x="392" y="170" text-anchor="middle" fill="var(--warning)" font-size="12" font-weight="700">Coleira (COM10)</text>
+            <line x1="374" y1="126" x2="316" y2="56" stroke="var(--warning)" stroke-width="1.5" stroke-dasharray="4 3" />
+            <line x1="374" y1="142" x2="316" y2="196" stroke="var(--warning)" stroke-width="1.5" stroke-dasharray="4 3" />
+            <line x1="234" y1="188" x2="234" y2="66" stroke="var(--primary)" stroke-width="2" stroke-dasharray="6 3" />
+            <text x="155" y="132" text-anchor="middle" fill="var(--primary)" font-size="12" font-weight="600">Relay BLE (RSSI A2)</text>
+          </svg>
+        </div>
+
+        <div class="card">
+          <div class="muted" style="font-size:12px;font-weight:600;margin-bottom:8px;">PAPEL DE CADA DISPOSITIVO</div>
+          <table>
+            <thead>
+              <tr><th>Dispositivo</th><th>Placa / Porta</th><th>Função</th></tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong class="c-success">Âncora 1</strong><br/><span class="muted">Master / Quintal</span></td>
+                <td class="mono">ESP32 WROOM<br/>COM15*</td>
+                <td class="muted">Conecta ao <strong style="color:var(--fg);">Wi-Fi</strong>, hospeda interface web + WebSocket + NVS, mede <code>RSSI_A1</code>, recebe <code>RSSI_A2</code> via BLE, executa a FSM e dispara alertas.</td>
+              </tr>
+              <tr>
+                <td><strong class="c-primary">Âncora 2</strong><br/><span class="muted">Satélite / Portão</span></td>
+                <td class="mono">ESP32 WROOM<br/>COM19*</td>
+                <td class="muted"><strong style="color:var(--fg);">Somente BLE</strong> (Wi-Fi desligado). Mede <code>RSSI_A2</code> próximo ao portão e retransmite os dados + heartbeat via BLE para a Âncora 1.</td>
+              </tr>
+              <tr>
+                <td><strong class="c-warning">Coleira</strong><br/><span class="muted">Tag no Pet</span></td>
+                <td class="mono">ESP32-C3 Super Mini<br/>COM10</td>
+                <td class="muted"><strong style="color:var(--fg);">Somente BLE Beacon</strong>. Emite pacotes leves a cada 200–300 ms com ID/nome da coleira, TxPower e tensão da bateria.</td>
+              </tr>
+            </tbody>
+          </table>
+          <div class="subcard muted" style="font-size:12px;margin-top:12px;">
+            * As portas <code>COM15</code> e <code>COM19</code> podem ser invertidas livremente entre Âncora 1 e Âncora 2.
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. Protocolo BLE -->
+    <section id="sec-ble">
+      <h2 class="sec-title"><span class="sec-num">2</span> Arquitetura de Comunicação 100% BLE</h2>
+      <div class="card" style="display:flex;flex-direction:column;gap:16px;">
+        <div class="grid-3">
+          <div class="subcard">
+            <div class="c-success" style="font-weight:700;font-size:13px;margin-bottom:4px;">BLE Advertising Relay (Sem Conexão)</div>
+            <div class="muted" style="font-size:12px;">Na Âncora 1, Wi-Fi e BLE dividem a mesma antena 2,4 GHz. Sem conexão GATT persistente, não há reconexões lentas: a Âncora 1 faz um único scan e recebe Coleira + Âncora 2 simultaneamente.</div>
+          </div>
+          <div class="subcard">
+            <div class="c-primary" style="font-weight:700;font-size:13px;margin-bottom:4px;">Baixa Latência &amp; Auto-Recuperação</div>
+            <div class="muted" style="font-size:12px;">Beacons a cada 200–250 ms garantem resposta rápida mesmo se o cão correr pelo portão, recuperando-se instantaneamente de qualquer perda de pacote.</div>
+          </div>
+          <div class="subcard">
+            <div class="c-warning" style="font-weight:700;font-size:13px;margin-bottom:4px;">Alteração do Nome da Coleira</div>
+            <div class="muted" style="font-size:12px;">Todos os módulos compartilham o <code>Company ID 0xC01E</code>. Ao renomear a coleira na interface web, a Âncora 1 atualiza o filtro e sincroniza sob demanda com a Âncora 2.</div>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="subcard">
+            <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:8px;">
+              <strong class="c-warning">Pacote 0x01 — Coleira (C3) → Âncoras</strong>
+              <span class="mono muted">9B • 200–300 ms</span>
+            </div>
+            <div class="pkt-grid-6 mono">
+              <div class="pkt-cell"><strong>0xC01E</strong><div class="muted">ID 2B</div></div>
+              <div class="pkt-cell"><strong>0x01</strong><div class="muted">Tipo 1B</div></div>
+              <div class="pkt-cell"><strong>Seq</strong><div class="muted">1B</div></div>
+              <div class="pkt-cell"><strong>TxPwr</strong><div class="muted">1B</div></div>
+              <div class="pkt-cell"><strong>Bat mV</strong><div class="muted">2B</div></div>
+              <div class="pkt-cell"><strong>Hash</strong><div class="muted">2B</div></div>
+            </div>
+          </div>
+
+          <div class="subcard">
+            <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:8px;">
+              <strong class="c-primary">Pacote 0x02 — Âncora 2 → Âncora 1</strong>
+              <span class="mono muted">8B • 250 ms</span>
+            </div>
+            <div class="pkt-grid-7 mono">
+              <div class="pkt-cell"><strong>0xC01E</strong><div class="muted">2B</div></div>
+              <div class="pkt-cell"><strong>0x02</strong><div class="muted">1B</div></div>
+              <div class="pkt-cell"><strong>Seq</strong><div class="muted">HB</div></div>
+              <div class="pkt-cell"><strong>Raw</strong><div class="muted">1B</div></div>
+              <div class="pkt-cell"><strong>Filt</strong><div class="muted">1B</div></div>
+              <div class="pkt-cell"><strong>Age</strong><div class="muted">1B</div></div>
+              <div class="pkt-cell"><strong>Flags</strong><div class="muted">1B</div></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. FSM -->
+    <section id="sec-fsm">
+      <h2 class="sec-title"><span class="sec-num">3</span> Lógica Direcional (Filtro + Histerese + Máquina de Estados)</h2>
+      <div class="card" style="display:flex;flex-direction:column;gap:16px;">
+        <div class="grid-3" style="font-size:12px;">
+          <div class="subcard"><strong>1. Filtragem (Mediana + EMA)</strong><div class="muted" style="margin-top:4px;">Mediana de 3 amostras + EMA (<code>α = 0.35</code>). Sem pacote por 4 s → sinal considerado <code>-100 dBm</code>.</div></div>
+          <div class="subcard"><strong>2. Histerese por Âncora</strong><div class="muted" style="margin-top:4px;"><span class="c-success">FORTE</span> ≥ -68 dBm • <span class="c-error">FRACA</span> ≤ -80 dBm. Na faixa intermediária mantém o estado atual.</div></div>
+          <div class="subcard"><strong>3. Sequência Direcional</strong><div class="muted" style="margin-top:4px;"><span class="c-error">Fugiu:</span> A1 Forte → A2 Forte → Fracas.<br/><span class="c-success">Entrou:</span> Fracas → A2 Forte → A1 Forte.</div></div>
+        </div>
+
+        <div class="subcard" style="overflow-x:auto;">
+          <svg viewBox="0 0 820 215" style="width:100%;min-width:600px;height:auto;display:block;" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <marker id="arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="var(--muted)" /></marker>
+              <marker id="arrRed" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="var(--error)" /></marker>
+              <marker id="arrGreen" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M 0 1 L 10 5 L 0 9 z" fill="var(--success)" /></marker>
+            </defs>
+            <rect x="20" y="74" width="165" height="62" rx="10" fill="var(--card)" stroke="var(--success)" stroke-width="2.5" />
+            <text x="102" y="100" text-anchor="middle" fill="var(--success)" font-size="13" font-weight="700">DENTRO_QUINTAL</text>
+            <text x="102" y="120" text-anchor="middle" fill="var(--muted)" font-size="12">A1 FORTE</text>
+            <rect x="315" y="16" width="190" height="58" rx="10" fill="var(--card)" stroke="var(--warning)" stroke-width="2" />
+            <text x="410" y="40" text-anchor="middle" fill="var(--warning)" font-size="13" font-weight="700">SAINDO_PORTAO</text>
+            <text x="410" y="58" text-anchor="middle" fill="var(--muted)" font-size="12">A1 FRACA + A2 FORTE</text>
+            <rect x="315" y="140" width="190" height="58" rx="10" fill="var(--card)" stroke="var(--primary)" stroke-width="2" />
+            <text x="410" y="164" text-anchor="middle" fill="var(--primary)" font-size="13" font-weight="700">ENTRANDO_PORTAO</text>
+            <text x="410" y="182" text-anchor="middle" fill="var(--muted)" font-size="12">A1 FRACA + A2 FORTE</text>
+            <rect x="635" y="74" width="165" height="62" rx="10" fill="var(--card)" stroke="var(--error)" stroke-width="2.5" />
+            <text x="717" y="100" text-anchor="middle" fill="var(--error)" font-size="13" font-weight="700">FORA_FUGIU</text>
+            <text x="717" y="120" text-anchor="middle" fill="var(--muted)" font-size="12">A1 e A2 FRACAS</text>
+            <path d="M 165 74 Q 230 35 310 38" fill="none" stroke="var(--muted)" stroke-width="1.8" marker-end="url(#arr)" />
+            <text x="235" y="34" text-anchor="middle" fill="var(--fg)" font-size="12">A1 Fraca + A2 Forte</text>
+            <path d="M 315 58 Q 245 78 190 92" fill="none" stroke="var(--success)" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#arrGreen)" />
+            <text x="250" y="92" text-anchor="middle" fill="var(--success)" font-size="12">Voltou (A1 Forte)</text>
+            <path d="M 505 42 Q 585 42 645 74" fill="none" stroke="var(--error)" stroke-width="2.2" marker-end="url(#arrRed)" />
+            <text x="588" y="34" text-anchor="middle" fill="var(--error)" font-size="12" font-weight="700">A2 Fraca → FUGIU!</text>
+            <path d="M 650 136 Q 585 174 510 172" fill="none" stroke="var(--muted)" stroke-width="1.8" marker-end="url(#arr)" />
+            <text x="590" y="186" text-anchor="middle" fill="var(--fg)" font-size="12">A2 Forte</text>
+            <path d="M 315 172 Q 225 174 165 139" fill="none" stroke="var(--success)" stroke-width="2.2" marker-end="url(#arrGreen)" />
+            <text x="225" y="186" text-anchor="middle" fill="var(--success)" font-size="12" font-weight="700">A1 Forte → ENTROU!</text>
+            <path d="M 505 152 Q 570 132 630 116" fill="none" stroke="var(--muted)" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#arr)" />
+            <text x="568" y="120" text-anchor="middle" fill="var(--muted)" font-size="12">Só passou na calçada</text>
+          </svg>
+        </div>
+
+        <div style="overflow-x:auto;">
+          <table>
+            <thead><tr><th>Cenário Real</th><th>Sequência de Sinais</th><th>Comportamento</th></tr></thead>
+            <tbody>
+              <tr><td><strong class="c-error">Fuga confirmada</strong></td><td class="mono">A1 Forte → A1 Fraca + A2 Forte → A1/A2 Fracas</td><td class="muted">Muda para <code>FORA_FUGIU</code> e dispara alerta.</td></tr>
+              <tr><td><strong class="c-success">Retorno confirmado</strong></td><td class="mono">A1/A2 Fracas → A2 Forte → A1 Forte</td><td class="muted">Muda para <code>DENTRO_QUINTAL</code> e registra retorno.</td></tr>
+              <tr><td><strong>Cão late no portão e volta</strong></td><td class="mono">A1 Forte → A2 Forte → A1 Forte</td><td class="muted">Aborta saída e volta para <code>DENTRO_QUINTAL</code> sem falso alarme.</td></tr>
+              <tr><td><strong>Cão entra num quarto distante</strong></td><td class="mono">A1 Forte → A1/A2 Fracas (sem passar por A2)</td><td class="muted">Mantém <code>DENTRO_QUINTAL</code> com aviso de sinal perdido.</td></tr>
+              <tr><td><strong>Queda da Âncora 2</strong></td><td class="mono">Sem Heartbeat BLE &gt; 10 s</td><td class="muted">Entra em Modo Degradado e pausa transições dependentes da A2.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. Mockup Interativo -->
+    <section id="sec-mockup">
+      <h2 class="sec-title"><span class="sec-num">4</span> Mockup Interativo — Interface Web da Âncora 1</h2>
+      <div class="card" style="padding:0;overflow:hidden;border-width:2px;">
+        <div style="padding:12px 16px;background:var(--bg);border-bottom:1px solid var(--border);display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;font-size:12px;">
+          <div class="mono">PetGate BLE • Âncora 1 (192.168.1.42) • Coleira: <strong id="hdrCollarName">Coleira-Thor</strong></div>
+          <div style="display:flex;flex-wrap:wrap;gap:8px;">
+            <span class="badge"><span class="dot" style="background:var(--success);"></span>Wi-Fi OK</span>
+            <span class="badge"><span id="hdrA2Dot" class="dot" style="background:var(--success);"></span><span id="hdrA2Text">A2 BLE: Online</span></span>
+            <span class="badge mono">Bat C3: 86%</span>
+          </div>
+        </div>
+
+        <div style="padding:16px;">
+          <div class="tabs">
+            <button class="btn mock-tab" data-tab="dashboard" data-active="true">Painel &amp; Simulador</button>
+            <button class="btn mock-tab" data-tab="rssi" data-active="false">Parametrização RSSI</button>
+            <button class="btn mock-tab" data-tab="collar" data-active="false">Coleira (C3)</button>
+            <button class="btn mock-tab" data-tab="network" data-active="false">Rede &amp; Alertas</button>
+            <button class="btn mock-tab" data-tab="debug" data-active="false">Debug / Log (<span id="logCountBadge" class="mono">0</span>)</button>
+          </div>
+
+          <!-- Tab Dashboard -->
+          <div id="tab-dashboard" style="display:flex;flex-direction:column;gap:14px;">
+            <div id="statusBanner" class="subcard" style="border:2px solid var(--success);display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;">
+              <div>
+                <div class="muted" style="font-size:11px;text-transform:uppercase;font-weight:700;">Estado Atual (FSM)</div>
+                <div id="fsmStateLabel" class="c-success" style="font-size:18px;font-weight:700;">DENTRO DO QUINTAL</div>
+                <div id="fsmStateDesc" class="muted" style="font-size:12px;">Sinal forte na Âncora 1. Cachorro seguro no quintal.</div>
+              </div>
+              <div style="display:flex;flex-wrap:wrap;gap:8px;">
+                <button id="btnSimEscape" class="btn" style="border-color:var(--error);color:var(--error);">Simular Fuga</button>
+                <button id="btnSimReturn" class="btn" style="border-color:var(--success);color:var(--success);">Simular Retorno</button>
+                <button id="btnSimSniff" class="btn" style="border-color:var(--warning);color:var(--warning);">Ir ao Portão e Voltar</button>
+              </div>
+            </div>
+
+            <div class="grid-sim">
+              <div class="subcard">
+                <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;">
+                  <div>
+                    <div style="font-weight:600;font-size:13px;">Mapa Interativo (Arraste o Hexágono C3)</div>
+                    <div id="zoneReadout" class="muted mono" style="font-size:12px;">Zona física: Quintal (Interno)</div>
+                  </div>
+                  <button id="btnToggleA2" class="btn">Simular Queda A2</button>
+                </div>
+                <div style="border:1px solid var(--border);border-radius:8px;overflow:hidden;background:var(--card);">
+                  <canvas id="yardCanvas" style="width:100%;height:270px;display:block;cursor:pointer;touch-action:none;"></canvas>
+                </div>
+              </div>
+
+              <div style="display:flex;flex-direction:column;gap:10px;">
+                <div class="subcard">
+                  <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px;">
+                    <strong>Âncora 1 — Quintal (COM15)</strong>
+                    <span id="a1Badge" class="badge c-success" style="border-color:var(--success);">FORTE</span>
+                  </div>
+                  <div style="display:flex;justify-content:space-between;align-items:baseline;" class="mono">
+                    <span id="a1RssiVal" style="font-size:20px;font-weight:700;">-58 dBm</span>
+                    <span id="a1RawVal" class="muted" style="font-size:12px;">bruto: -57 dBm</span>
+                  </div>
+                  <div class="bar-bg" style="margin:6px 0;"><div id="a1Bar" class="bar-fill" style="width:78%;background:var(--success);"></div></div>
+                  <div class="muted mono" style="display:flex;justify-content:space-between;font-size:11px;">
+                    <span>Fraco ≤ <span id="lblA1Weak">-80</span></span><span>Forte ≥ <span id="lblA1Strong">-68</span></span>
+                  </div>
+                </div>
+
+                <div class="subcard">
+                  <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px;">
+                    <strong>Âncora 2 — Portão (COM19)</strong>
+                    <span id="a2Badge" class="badge muted">FRACA</span>
+                  </div>
+                  <div style="display:flex;justify-content:space-between;align-items:baseline;" class="mono">
+                    <span id="a2RssiVal" style="font-size:20px;font-weight:700;">-84 dBm</span>
+                    <span id="a2RawVal" class="muted" style="font-size:12px;">bruto: -85 dBm</span>
+                  </div>
+                  <div class="bar-bg" style="margin:6px 0;"><div id="a2Bar" class="bar-fill" style="width:32%;background:var(--primary);"></div></div>
+                  <div class="muted mono" style="display:flex;justify-content:space-between;font-size:11px;">
+                    <span>Fraco ≤ <span id="lblA2Weak">-78</span></span><span>Forte ≥ <span id="lblA2Strong">-66</span></span>
+                  </div>
+                </div>
+
+                <div class="subcard">
+                  <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:6px;">
+                    <strong>Curvas RSSI (EMA)</strong>
+                    <span class="muted"><span class="c-success">■ A1</span> &nbsp; <span class="c-primary">■ A2</span></span>
+                  </div>
+                  <canvas id="rssiChart" style="width:100%;height:96px;display:block;border-radius:6px;background:var(--card);border:1px solid var(--border);"></canvas>
+                </div>
+              </div>
+            </div>
+
+            <div class="subcard">
+              <div style="font-weight:600;font-size:12px;margin-bottom:6px;">Histórico Recente de Eventos</div>
+              <div id="eventsList" style="font-size:12px;"></div>
+            </div>
+          </div>
+
+          <!-- Tab RSSI -->
+          <div id="tab-rssi" class="hidden" style="display:flex;flex-direction:column;gap:14px;">
+            <div class="grid-2">
+              <div class="subcard" style="font-size:12px;">
+                <div style="display:flex;justify-content:space-between;font-weight:700;margin-bottom:10px;">
+                  <span>Limiares — Âncora 1 (Quintal)</span>
+                  <span class="muted mono">Histerese: <span id="hystA1">12</span> dB</span>
+                </div>
+                <label style="display:block;margin-bottom:10px;">
+                  <div style="display:flex;justify-content:space-between;"><span class="muted">Limiar FORTE</span><strong id="valA1Strong" class="mono">-68 dBm</strong></div>
+                  <input id="inA1Strong" type="range" min="-85" max="-45" value="-68" />
+                </label>
+                <label style="display:block;">
+                  <div style="display:flex;justify-content:space-between;"><span class="muted">Limiar FRACO</span><strong id="valA1Weak" class="mono">-80 dBm</strong></div>
+                  <input id="inA1Weak" type="range" min="-95" max="-55" value="-80" />
+                </label>
+              </div>
+
+              <div class="subcard" style="font-size:12px;">
+                <div style="display:flex;justify-content:space-between;font-weight:700;margin-bottom:10px;">
+                  <span>Limiares — Âncora 2 (Portão)</span>
+                  <span class="muted mono">Histerese: <span id="hystA2">12</span> dB</span>
+                </div>
+                <label style="display:block;margin-bottom:10px;">
+                  <div style="display:flex;justify-content:space-between;"><span class="muted">Limiar FORTE</span><strong id="valA2Strong" class="mono">-66 dBm</strong></div>
+                  <input id="inA2Strong" type="range" min="-85" max="-45" value="-66" />
+                </label>
+                <label style="display:block;">
+                  <div style="display:flex;justify-content:space-between;"><span class="muted">Limiar FRACO</span><strong id="valA2Weak" class="mono">-78 dBm</strong></div>
+                  <input id="inA2Weak" type="range" min="-95" max="-55" value="-78" />
+                </label>
+              </div>
+            </div>
+
+            <div class="subcard" style="font-size:12px;">
+              <div class="grid-3">
+                <label><div style="display:flex;justify-content:space-between;"><span class="muted">Suavização EMA (α)</span><strong id="valEma" class="mono">0.35</strong></div><input id="inEma" type="range" min="10" max="80" value="35" /></label>
+                <label><div style="display:flex;justify-content:space-between;"><span class="muted">Confirmação de Fuga</span><strong id="valConfirmSec" class="mono">2.0 s</strong></div><input id="inConfirmSec" type="range" min="5" max="60" value="20" /></label>
+                <label><div style="display:flex;justify-content:space-between;"><span class="muted">Timeout Perda BLE</span><strong id="valLossSec" class="mono">4.0 s</strong></div><input id="inLossSec" type="range" min="20" max="100" value="40" /></label>
+              </div>
+              <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-top:12px;padding-top:12px;border-top:1px solid var(--border);">
+                <span class="muted">Calibração assistida com base no RSSI atual:</span>
+                <div style="display:flex;flex-wrap:wrap;gap:8px;">
+                  <button id="btnCalYard" class="btn">Capturar Quintal</button>
+                  <button id="btnCalGate" class="btn">Capturar Portão</button>
+                  <button id="btnSaveRssi" class="btn btn-primary">Salvar na NVS</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Tab Collar -->
+          <div id="tab-collar" class="hidden grid-2" style="font-size:12px;">
+            <div class="subcard" style="display:flex;flex-direction:column;gap:10px;">
+              <strong>Identificação da Coleira (ESP32-C3)</strong>
+              <label><span class="muted">Nome BLE da Coleira</span><input id="inCollarName" type="text" value="Coleira-Thor" class="mono" /></label>
+              <label><span class="muted">Nome do Pet</span><input id="inPetName" type="text" value="Thor" /></label>
+              <label><span class="muted">MAC Address (Opcional)</span><input id="inCollarMac" type="text" value="A4:CF:12:8B:4E:10" class="mono" /></label>
+              <div style="text-align:right;"><button id="btnSaveCollar" class="btn btn-primary">Salvar e Sincronizar com A2</button></div>
+            </div>
+            <div class="subcard" style="display:flex;flex-direction:column;gap:10px;">
+              <div style="display:flex;justify-content:space-between;align-items:center;">
+                <strong>Scanner BLE Próximo</strong>
+                <button id="btnScanBle" class="btn">Escanear</button>
+              </div>
+              <div class="card" style="padding:10px;border-color:var(--primary);display:flex;justify-content:space-between;align-items:center;">
+                <div><div class="mono"><strong>Coleira-Thor</strong> <span class="c-success">[0xC01E]</span></div><div class="mono muted">A4:CF:12:8B:4E:10 • -58 dBm</div></div>
+                <span class="badge" style="background:var(--primary);color:var(--primary-fg);border-color:var(--primary);">Vinculada</span>
+              </div>
+              <div class="card" style="padding:10px;display:flex;justify-content:space-between;align-items:center;">
+                <div><div class="mono"><strong>Ancora-2-Portao</strong> <span class="c-primary">[Relay]</span></div><div class="mono muted">30:AE:A4:11:9C:22 • -72 dBm</div></div>
+                <span class="badge muted">Satélite</span>
+              </div>
+              <div class="card" style="padding:10px;display:flex;justify-content:space-between;align-items:center;">
+                <div><div class="mono"><strong>Coleira-Luna</strong> <span class="c-success">[0xC01E]</span></div><div class="mono muted">B8:D6:1A:44:02:9F • -79 dBm</div></div>
+                <button class="btn btn-select-collar" data-name="Coleira-Luna" data-mac="B8:D6:1A:44:02:9F">Selecionar</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Tab Network -->
+          <div id="tab-network" class="hidden grid-2" style="font-size:12px;">
+            <div class="subcard" style="display:flex;flex-direction:column;gap:10px;">
+              <strong>Wi-Fi da Âncora 1</strong>
+              <label><span class="muted">SSID Wi-Fi (2.4 GHz)</span><input type="text" value="Casa_2.4GHz" /></label>
+              <label><span class="muted">Senha</span><input type="password" value="••••••••••••" /></label>
+              <div class="grid-2">
+                <label><span class="muted">mDNS</span><input type="text" value="coleira.local" class="mono" /></label>
+                <label><span class="muted">AP Emergência</span><input type="text" value="Coleira-Setup" class="mono" /></label>
+              </div>
+            </div>
+            <div class="subcard" style="display:flex;flex-direction:column;gap:10px;">
+              <strong>Alertas de Fuga</strong>
+              <label class="card" style="padding:9px;display:flex;justify-content:space-between;align-items:center;">
+                <span>Buzzer / LED Local (GPIO 25)</span><input type="checkbox" checked />
+              </label>
+              <label><span class="muted">Webhook / ntfy.sh</span><input type="text" value="https://ntfy.sh/alerta-coleira-thor" class="mono" /></label>
+              <div class="grid-2">
+                <label><span class="muted">Telegram Token</span><input type="password" value="123456:ABC" class="mono" /></label>
+                <label><span class="muted">Chat ID</span><input type="text" value="-10019283746" class="mono" /></label>
+              </div>
+              <div style="display:flex;justify-content:flex-end;gap:8px;">
+                <button id="btnTestAlert" class="btn">Testar Alerta</button>
+                <button id="btnSaveNet" class="btn btn-primary">Salvar Rede</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Tab Debug -->
+          <div id="tab-debug" class="hidden" style="font-size:12px;">
+            <div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;margin-bottom:10px;">
+              <div style="display:flex;gap:8px;align-items:center;">
+                <select id="logFilter" style="width:auto;margin:0;">
+                  <option value="ALL">Todos os níveis</option>
+                  <option value="FSM">Somente FSM</option>
+                  <option value="BLE">Somente BLE/RSSI</option>
+                  <option value="ALERT">Somente Alertas</option>
+                </select>
+                <button id="btnPauseLog" class="btn">Pausar</button>
+              </div>
+              <div style="display:flex;gap:8px;">
+                <button id="btnExportCsv" class="btn">Exportar CSV</button>
+                <button id="btnClearLog" class="btn">Limpar</button>
+              </div>
+            </div>
+            <div id="logContainer" class="log-box mono"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. Dicas -->
+    <section id="sec-dicas">
+      <h2 class="sec-title"><span class="sec-num">5</span> Dicas Práticas de Hardware, RF e Firmware</h2>
+      <div class="grid-2" style="font-size:13px;">
+        <div class="card">
+          <div class="c-primary" style="font-weight:700;">Memória &amp; Coexistência Wi-Fi + BLE (Âncora 1)</div>
+          <ul class="muted">
+            <li><strong style="color:var(--fg);">Use <code>NimBLE-Arduino</code>:</strong> economiza ~100 KB de RAM e ~400 KB de Flash comparado ao Bluedroid padrão, essencial para rodar Wi-Fi + WebServer + WebSocket + BLE sem reiniciar.</li>
+            <li><strong style="color:var(--fg);">Scan com duty-cycle equilibrado:</strong> use <code>Interval = 100 ms</code> e <code>Window = 60 ms</code> na Âncora 1 para não sufocar o Wi-Fi.</li>
+            <li><strong style="color:var(--fg);">Persistência em NVS:</strong> grave configurações com <code>Preferences.h</code> para sobreviver a quedas de energia.</li>
+          </ul>
+        </div>
+        <div class="card">
+          <div class="c-warning" style="font-weight:700;">RF, Portão Metálico &amp; Potência TX</div>
+          <ul class="muted">
+            <li><strong style="color:var(--fg);">Ajuste o TxPower da Coleira:</strong> em quintais pequenos, potência máxima (+9 dBm) vaza para a rua. Usar <code>0 dBm</code> ou <code>-3 dBm</code> melhora a separação de zonas e a bateria.</li>
+            <li><strong style="color:var(--fg);">Portão metálico como aliado:</strong> deixe 3–5 cm entre a Âncora 2 e o ferro (em caixa plástica IP65) pelo lado interno para gerar queda nítida quando o cão sai.</li>
+            <li><strong style="color:var(--fg);">Posição na coleira:</strong> fixe o ESP32-C3 na lateral/topo da coleira para evitar atenuação de 10–15 dB pelo corpo do cachorro.</li>
+          </ul>
+        </div>
+        <div class="card">
+          <div class="c-success" style="font-weight:700;">Bateria &amp; ESP32-C3 Super Mini (COM10)</div>
+          <ul class="muted">
+            <li><strong style="color:var(--fg);">Alimentação eficiente:</strong> LiPo 3,7 V (500–800 mAh) + <code>TP4056</code> com proteção + LDO de baixo consumo (HT7333 / MCP1700) no pino <code>3V3</code> + capacitor de 100 µF.</li>
+            <li><strong style="color:var(--fg);">Light Sleep / Modem Sleep:</strong> reduz drasticamente o consumo entre beacons de 250 ms sem perder a porta <code>COM10</code> durante testes de bancada.</li>
+            <li><strong style="color:var(--fg);">USB CDC nativa:</strong> habilite <code>ARDUINO_USB_CDC_ON_BOOT=1</code> para depurar via monitor serial na <code>COM10</code>.</li>
+          </ul>
+        </div>
+        <div class="card">
+          <div class="c-error" style="font-weight:700;">Confiabilidade &amp; Calibração em Campo</div>
+          <ul class="muted">
+            <li><strong style="color:var(--fg);">Watchdog da Âncora 2:</strong> heartbeat a cada 250 ms; se falhar por &gt; 10 s, a Âncora 1 entra em modo degradado e evita falsos alarmes.</li>
+            <li><strong style="color:var(--fg);">Cão correndo rápido:</strong> beacons de 200 ms + EMA ágil (<code>α ≈ 0.35–0.45</code>) capturam travessias de 1 segundo no portão.</li>
+            <li><strong style="color:var(--fg);">Calibração com CSV:</strong> caminhe com a coleira na altura do cão e exporte o CSV na aba Debug para ajustar os limiares reais.</li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- 6. Roadmap -->
+    <section id="sec-roadmap">
+      <h2 class="sec-title"><span class="sec-num">6</span> Roadmap Sugerido de Implementação</h2>
+      <div class="grid-5" style="font-size:12px;">
+        <div class="card"><div class="mono c-primary" style="font-weight:700;">FASE 1</div><strong>Base PlatformIO</strong><p class="muted">Monorepo com 3 ambientes (COM15, COM19, COM10) e protocolo compartilhado em <code>lib/protocol/</code>.</p></div>
+        <div class="card"><div class="mono c-primary" style="font-weight:700;">FASE 2</div><strong>PoC BLE Bancada</strong><p class="muted">Coleira enviando beacons, A2 retransmitindo RSSI e A1 exibindo A1+A2 na serial.</p></div>
+        <div class="card"><div class="mono c-primary" style="font-weight:700;">FASE 3</div><strong>Web UI + NVS</strong><p class="muted">WebServer + WebSocket na Âncora 1 com parametrização de RSSI, Wi-Fi, coleira e logs.</p></div>
+        <div class="card"><div class="mono c-primary" style="font-weight:700;">FASE 4</div><strong>FSM em Campo</strong><p class="muted">Teste real no quintal/portão com exportação CSV para calibrar histerese.</p></div>
+        <div class="card"><div class="mono c-primary" style="font-weight:700;">FASE 5</div><strong>Alertas &amp; Cases</strong><p class="muted">Telegram/Webhook/Buzzer, otimização de consumo no C3 e caixas IP65.</p></div>
+      </div>
+    </section>
+  </main>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script>
+    const btnTheme = document.getElementById('btnTheme');
+    btnTheme.addEventListener('click', () => {
+      document.documentElement.classList.toggle('light');
+      btnTheme.textContent = document.documentElement.classList.contains('light') ? 'Tema Escuro' : 'Tema Claro';
+      drawYard(); drawChart();
+    });
+
+    const cfg = { a1Strong: -68, a1Weak: -80, a2Strong: -66, a2Weak: -78, emaAlpha: 0.35, confirmMs: 2000, lossMs: 4000, collarName: 'Coleira-Thor', petName: 'Thor' };
+    const sim = { dogX: 0.62, dogY: 0.32, dragging: false, a2Online: true, a1Raw: -58, a2Raw: -84, a1Filt: -58, a2Filt: -84, a1Level: 'STRONG', a2Level: 'WEAK', fsmState: 'DENTRO_QUINTAL', weakBothSince: null, historyA1: [], historyA2: [], animWaypoints: [], logs: [], logsPaused: false, events: [] };
+    const MAX_HISTORY = 70, MAX_LOGS = 200;
+
+    function showToast(msg) {
+      const t = document.getElementById('toast'); t.textContent = msg; t.classList.remove('hidden');
+      clearTimeout(t._timer); t._timer = setTimeout(() => t.classList.add('hidden'), 2400);
+    }
+    function timeStr() { return new Date().toTimeString().slice(0, 8); }
+    function addLog(cat, msg) {
+      sim.logs.push({ ts: timeStr(), cat, msg, a1: Math.round(sim.a1Filt), a2: Math.round(sim.a2Filt), state: sim.fsmState });
+      if (sim.logs.length > MAX_LOGS) sim.logs.shift();
+      document.getElementById('logCountBadge').textContent = sim.logs.length;
+      if (!sim.logsPaused) renderLogs();
+    }
+    function addEvent(type, text) {
+      sim.events.unshift({ ts: timeStr(), type, text });
+      if (sim.events.length > 5) sim.events.pop();
+      document.getElementById('eventsList').innerHTML = sim.events.map(ev => {
+        const col = ev.type === 'ALERT' ? 'var(--error)' : ev.type === 'IN' ? 'var(--success)' : 'var(--warning)';
+        const lbl = ev.type === 'ALERT' ? 'FUGIU' : ev.type === 'IN' ? 'ENTROU' : 'PORTÃO';
+        return `<div style="padding:7px 0;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;gap:8px;">
+          <div><span class="badge" style="border-color:${col};color:${col};font-weight:700;margin-right:6px;">${lbl}</span>${ev.text}</div>
+          <span class="mono muted">${ev.ts}</span></div>`;
+      }).join('');
+    }
+    function renderLogs() {
+      const f = document.getElementById('logFilter').value;
+      const box = document.getElementById('logContainer');
+      box.innerHTML = sim.logs.filter(l => f === 'ALL' || l.cat === f).map(l => {
+        const col = l.cat === 'ALERT' ? 'var(--error)' : l.cat === 'FSM' ? 'var(--warning)' : 'var(--muted)';
+        return `<div><span class="muted">[${l.ts}]</span> <strong style="color:${col}">[${l.cat}]</strong> ${l.msg}</div>`;
+      }).join('');
+      box.scrollTop = box.scrollHeight;
+    }
+
+    document.querySelectorAll('.mock-tab').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const target = btn.dataset.tab;
+        document.querySelectorAll('.mock-tab').forEach(b => b.dataset.active = (b === btn ? 'true' : 'false'));
+        ['dashboard', 'rssi', 'collar', 'network', 'debug'].forEach(t => document.getElementById('tab-' + t).classList.toggle('hidden', t !== target));
+        if (target === 'dashboard') { resizeCanvases(); drawYard(); drawChart(); }
+      });
+    });
+
+    function calcRssi(x, y, ax, ay, isA1) {
+      const dist = Math.max(0.45, Math.hypot((x - ax) * 10, (y - ay) * 12));
+      let r = -48 - 22 * Math.log10(dist);
+      if (isA1 && y > 0.77) r -= 14;
+      if (!isA1 && y > 0.80) r -= 13;
+      return Math.max(-100, Math.min(-42, r + (Math.random() - 0.5) * 3));
+    }
+    function hyst(cur, r, s, w) { return r >= s ? 'STRONG' : r <= w ? 'WEAK' : cur; }
+
+    function stepSimulation() {
+      if (sim.animWaypoints.length > 0) {
+        const wp = sim.animWaypoints[0], dx = wp.x - sim.dogX, dy = wp.y - sim.dogY, d = Math.hypot(dx, dy);
+        if (d < 0.025) { sim.dogX = wp.x; sim.dogY = wp.y; if (!wp.hold || --wp.hold <= 0) sim.animWaypoints.shift(); }
+        else { sim.dogX += (dx / d) * 0.035; sim.dogY += (dy / d) * 0.035; }
+      }
+      sim.a1Raw = calcRssi(sim.dogX, sim.dogY, 0.5, 0.14, true);
+      sim.a2Raw = sim.a2Online ? calcRssi(sim.dogX, sim.dogY, 0.5, 0.72, false) : -100;
+      sim.a1Filt = cfg.emaAlpha * sim.a1Raw + (1 - cfg.emaAlpha) * sim.a1Filt;
+      sim.a2Filt = sim.a2Online ? (cfg.emaAlpha * sim.a2Raw + (1 - cfg.emaAlpha) * sim.a2Filt) : -100;
+      sim.a1Level = hyst(sim.a1Level, sim.a1Filt, cfg.a1Strong, cfg.a1Weak);
+      sim.a2Level = sim.a2Online ? hyst(sim.a2Level, sim.a2Filt, cfg.a2Strong, cfg.a2Weak) : 'WEAK';
+
+      const now = Date.now();
+      if (sim.a2Online) {
+        if (sim.fsmState === 'DENTRO_QUINTAL' && sim.a1Level === 'WEAK' && sim.a2Level === 'STRONG') {
+          sim.fsmState = 'SAINDO_PORTAO'; sim.weakBothSince = null;
+          addLog('FSM', `DENTRO -> SAINDO_PORTAO (A1=${Math.round(sim.a1Filt)}, A2=${Math.round(sim.a2Filt)})`);
+          addEvent('GATE', `${cfg.petName} aproximou-se do portão.`);
+        } else if (sim.fsmState === 'SAINDO_PORTAO') {
+          if (sim.a1Level === 'STRONG') { sim.fsmState = 'DENTRO_QUINTAL'; sim.weakBothSince = null; addLog('FSM', 'Saída abortada.'); addEvent('IN', `${cfg.petName} voltou ao quintal.`); }
+          else if (sim.a1Level === 'WEAK' && sim.a2Level === 'WEAK') {
+            if (!sim.weakBothSince) sim.weakBothSince = now;
+            if (now - sim.weakBothSince >= cfg.confirmMs) { sim.fsmState = 'FORA_FUGIU'; sim.weakBothSince = null; addLog('ALERT', `FUGA DETECTADA! ${cfg.petName} saiu pelo portão.`); addEvent('ALERT', `ALERTA: ${cfg.petName} saiu para a rua!`); }
+          } else sim.weakBothSince = null;
+        } else if (sim.fsmState === 'FORA_FUGIU') {
+          if (sim.a1Level === 'WEAK' && sim.a2Level === 'STRONG') { sim.fsmState = 'ENTRANDO_PORTAO'; sim.weakBothSince = null; addLog('FSM', 'FORA -> ENTRANDO_PORTAO'); addEvent('GATE', `${cfg.petName} no portão retornando.`); }
+          else if (sim.a1Level === 'STRONG') { sim.fsmState = 'DENTRO_QUINTAL'; addEvent('IN', `${cfg.petName} retornou ao quintal.`); }
+        } else if (sim.fsmState === 'ENTRANDO_PORTAO') {
+          if (sim.a1Level === 'STRONG') { sim.fsmState = 'DENTRO_QUINTAL'; sim.weakBothSince = null; addLog('FSM', 'RETORNO CONFIRMADO.'); addEvent('IN', `${cfg.petName} entrou no quintal.`); }
+          else if (sim.a1Level === 'WEAK' && sim.a2Level === 'WEAK') {
+            if (!sim.weakBothSince) sim.weakBothSince = now;
+            if (now - sim.weakBothSince >= cfg.confirmMs) { sim.fsmState = 'FORA_FUGIU'; sim.weakBothSince = null; addLog('FSM', 'Passou na calçada sem entrar.'); }
+          } else sim.weakBothSince = null;
+        }
+      }
+
+      sim.historyA1.push(sim.a1Filt); sim.historyA2.push(sim.a2Filt);
+      if (sim.historyA1.length > MAX_HISTORY) { sim.historyA1.shift(); sim.historyA2.shift(); }
+      stepSimulation._t = (stepSimulation._t || 0) + 1;
+      if (stepSimulation._t % 5 === 0) addLog('BLE', `A1=${Math.round(sim.a1Filt)}dBm (${sim.a1Level}) | A2=${sim.a2Online ? Math.round(sim.a2Filt)+'dBm ('+sim.a2Level+')' : 'OFFLINE'} | FSM=${sim.fsmState}`);
+      updateUI(); drawYard(); drawChart();
+    }
+
+    function pct(r) { return Math.max(0, Math.min(100, ((r + 100) / 55) * 100)); }
+    function updateUI() {
+      document.getElementById('a1RssiVal').textContent = `${Math.round(sim.a1Filt)} dBm`;
+      document.getElementById('a1RawVal').textContent = `bruto: ${Math.round(sim.a1Raw)} dBm`;
+      document.getElementById('a1Bar').style.width = `${pct(sim.a1Filt)}%`;
+      const a1B = document.getElementById('a1Badge');
+      a1B.textContent = sim.a1Level === 'STRONG' ? 'FORTE' : 'FRACA';
+      a1B.style.color = sim.a1Level === 'STRONG' ? 'var(--success)' : 'var(--muted)';
+      a1B.style.borderColor = sim.a1Level === 'STRONG' ? 'var(--success)' : 'var(--border)';
+
+      document.getElementById('a2RssiVal').textContent = sim.a2Online ? `${Math.round(sim.a2Filt)} dBm` : 'OFFLINE';
+      document.getElementById('a2RawVal').textContent = sim.a2Online ? `bruto: ${Math.round(sim.a2Raw)} dBm` : 'sem heartbeat';
+      document.getElementById('a2Bar').style.width = sim.a2Online ? `${pct(sim.a2Filt)}%` : '0%';
+      const a2B = document.getElementById('a2Badge');
+      a2B.textContent = !sim.a2Online ? 'OFFLINE' : sim.a2Level === 'STRONG' ? 'FORTE' : 'FRACA';
+      a2B.style.color = !sim.a2Online ? 'var(--error)' : sim.a2Level === 'STRONG' ? 'var(--primary)' : 'var(--muted)';
+      a2B.style.borderColor = !sim.a2Online ? 'var(--error)' : sim.a2Level === 'STRONG' ? 'var(--primary)' : 'var(--border)';
+
+      document.getElementById('hdrA2Dot').style.background = sim.a2Online ? 'var(--success)' : 'var(--error)';
+      document.getElementById('hdrA2Text').textContent = sim.a2Online ? 'A2 BLE: Online' : 'A2 BLE: OFFLINE';
+      document.getElementById('zoneReadout').textContent = `Zona física: ${sim.dogY < 0.56 ? 'Quintal (Interno)' : sim.dogY <= 0.79 ? 'Área do Portão' : 'Rua (Externo)'}`;
+
+      const banner = document.getElementById('statusBanner'), lbl = document.getElementById('fsmStateLabel'), desc = document.getElementById('fsmStateDesc');
+      if (!sim.a2Online) { banner.style.borderColor = 'var(--warning)'; lbl.style.color = 'var(--warning)'; lbl.textContent = 'MODO DEGRADADO — ÂNCORA 2 OFFLINE'; desc.textContent = 'Sem heartbeat BLE da Âncora 2.'; }
+      else if (sim.fsmState === 'DENTRO_QUINTAL') { banner.style.borderColor = 'var(--success)'; lbl.style.color = 'var(--success)'; lbl.textContent = 'DENTRO DO QUINTAL'; desc.textContent = `${cfg.petName} seguro no quintal.`; }
+      else if (sim.fsmState === 'SAINDO_PORTAO') { banner.style.borderColor = 'var(--warning)'; lbl.style.color = 'var(--warning)'; lbl.textContent = 'ATENÇÃO: NO PORTÃO (SAINDO)'; desc.textContent = 'A1 fraca e A2 forte. Monitorando travessia...'; }
+      else if (sim.fsmState === 'FORA_FUGIU') { banner.style.borderColor = 'var(--error)'; lbl.style.color = 'var(--error)'; lbl.textContent = 'ALERTA: CACHORRO FUGIU!'; desc.textContent = 'Sequência de fuga confirmada. Alerta disparado!'; }
+      else { banner.style.borderColor = 'var(--primary)'; lbl.style.color = 'var(--primary)'; lbl.textContent = 'NO PORTÃO (RETORNANDO)'; desc.textContent = 'Coleira forte na A2. Aguardando confirmação na A1...'; }
+    }
+
+    function colors() {
+      const s = getComputedStyle(document.documentElement), g = v => s.getPropertyValue(v).trim();
+      return { bg: g('--bg'), card: g('--card'), border: g('--border'), fg: g('--fg'), muted: g('--muted'), primary: g('--primary'), success: g('--success'), warning: g('--warning'), error: g('--error'), chart1: g('--chart1'), chart2: g('--chart2') };
+    }
+    const yardCanvas = document.getElementById('yardCanvas'), rssiCanvas = document.getElementById('rssiChart');
+    function resizeCanvases() {
+      [yardCanvas, rssiCanvas].forEach(c => {
+        const r = c.getBoundingClientRect(); if (!r.width) return;
+        const d = window.devicePixelRatio || 1; c.width = Math.round(r.width * d); c.height = Math.round(r.height * d);
+        c.getContext('2d').setTransform(d, 0, 0, d, 0, 0);
+      });
+    }
+    function drawYard() {
+      const ctx = yardCanvas.getContext('2d'), w = yardCanvas.getBoundingClientRect().width, h = yardCanvas.getBoundingClientRect().height;
+      if (!w || !h) return; const c = colors(); ctx.clearRect(0, 0, w, h);
+      const padX = 22, topY = 24, gateY = h * 0.77, yardW = w - padX * 2;
+      ctx.fillStyle = c.border; ctx.globalAlpha = 0.16; ctx.fillRect(0, gateY, w, h - gateY); ctx.globalAlpha = 1;
+      ctx.strokeStyle = c.fg; ctx.lineWidth = 2; ctx.strokeRect(padX, topY, yardW, gateY - topY);
+      ctx.fillStyle = c.muted; ctx.font = '12px sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText('QUINTAL', w / 2, topY - 7); ctx.fillText('RUA / CALÇADA', w / 2, h - 8);
+      const gw = yardW * 0.84, gx = (w - gw) / 2;
+      ctx.fillStyle = c.error; ctx.globalAlpha = 0.22; ctx.fillRect(gx, gateY - 6, gw, 12); ctx.globalAlpha = 1;
+      ctx.strokeStyle = c.error; ctx.lineWidth = 2; ctx.strokeRect(gx, gateY - 6, gw, 12);
+      const a1x = w * 0.5, a1y = h * 0.14, a2x = w * 0.5, a2y = h * 0.71;
+      ctx.save(); ctx.setLineDash([4, 4]); ctx.globalAlpha = 0.35;
+      ctx.strokeStyle = c.success; ctx.beginPath(); ctx.arc(a1x, a1y, Math.min(w, h) * 0.34, 0, Math.PI * 2); ctx.stroke();
+      ctx.strokeStyle = sim.a2Online ? c.primary : c.error; ctx.beginPath(); ctx.arc(a2x, a2y, Math.min(w, h) * 0.24, 0, Math.PI * 2); ctx.stroke();
+      ctx.restore();
+      ctx.fillStyle = c.bg; ctx.strokeStyle = c.success; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.roundRect(a1x - 22, a1y - 10, 44, 20, 5); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = c.success; ctx.font = 'bold 12px sans-serif'; ctx.fillText('Âncora 1', a1x, a1y + 24);
+      ctx.fillStyle = c.bg; ctx.strokeStyle = sim.a2Online ? c.primary : c.error;
+      ctx.beginPath(); ctx.roundRect(a2x - 22, a2y - 10, 44, 20, 5); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = sim.a2Online ? c.primary : c.error; ctx.fillText(sim.a2Online ? 'Âncora 2' : 'A2 OFF', a2x, a2y - 15);
+      const dx = sim.dogX * w, dy = sim.dogY * h, r = 15;
+      ctx.save(); ctx.setLineDash([3, 3]); ctx.lineWidth = 1.5;
+      ctx.strokeStyle = sim.a1Level === 'STRONG' ? c.success : c.muted; ctx.globalAlpha = sim.a1Level === 'STRONG' ? 0.8 : 0.3;
+      ctx.beginPath(); ctx.moveTo(dx, dy); ctx.lineTo(a1x, a1y); ctx.stroke();
+      if (sim.a2Online) { ctx.strokeStyle = sim.a2Level === 'STRONG' ? c.primary : c.muted; ctx.globalAlpha = sim.a2Level === 'STRONG' ? 0.8 : 0.3; ctx.beginPath(); ctx.moveTo(dx, dy); ctx.lineTo(a2x, a2y); ctx.stroke(); }
+      ctx.restore();
+      ctx.beginPath();
+      for (let i = 0; i < 6; i++) { const a = (Math.PI / 3) * i - Math.PI / 6; i === 0 ? ctx.moveTo(dx + r * Math.cos(a), dy + r * Math.sin(a)) : ctx.lineTo(dx + r * Math.cos(a), dy + r * Math.sin(a)); }
+      ctx.closePath(); ctx.fillStyle = c.bg; ctx.fill(); ctx.lineWidth = 2.5; ctx.strokeStyle = sim.fsmState === 'FORA_FUGIU' ? c.error : c.warning; ctx.stroke();
+      ctx.fillStyle = c.fg; ctx.font = 'bold 12px sans-serif'; ctx.fillText('C3', dx, dy + 4);
+      ctx.fillStyle = sim.fsmState === 'FORA_FUGIU' ? c.error : c.warning; ctx.fillText(cfg.petName, dx, dy + 28);
+    }
+    function drawChart() {
+      const ctx = rssiCanvas.getContext('2d'), w = rssiCanvas.getBoundingClientRect().width, h = rssiCanvas.getBoundingClientRect().height;
+      if (!w || !h) return; const c = colors(); ctx.clearRect(0, 0, w, h);
+      const mapY = r => h - ((Math.max(-100, Math.min(-45, r)) + 100) / 55) * (h - 14) - 7;
+      ctx.save(); ctx.setLineDash([3, 3]); ctx.strokeStyle = c.border; ctx.lineWidth = 1;
+      [cfg.a1Strong, cfg.a1Weak].forEach(t => { const y = mapY(t); ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke(); });
+      ctx.restore();
+      [[sim.historyA1, c.chart1], [sim.historyA2, c.chart2]].forEach(([arr, col]) => {
+        if (arr.length < 2) return; ctx.strokeStyle = col; ctx.lineWidth = 2; ctx.beginPath();
+        arr.forEach((v, i) => { const x = (i / (MAX_HISTORY - 1)) * w, y = mapY(v); i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y); });
+        ctx.stroke();
+      });
+    }
+
+    function setPos(e) { const r = yardCanvas.getBoundingClientRect(); sim.dogX = Math.max(0.08, Math.min(0.92, (e.clientX - r.left) / r.width)); sim.dogY = Math.max(0.10, Math.min(0.94, (e.clientY - r.top) / r.height)); sim.animWaypoints = []; drawYard(); }
+    yardCanvas.addEventListener('pointerdown', e => { sim.dragging = true; yardCanvas.setPointerCapture(e.pointerId); setPos(e); });
+    yardCanvas.addEventListener('pointermove', e => { if (sim.dragging) setPos(e); });
+    yardCanvas.addEventListener('pointerup', () => { sim.dragging = false; });
+
+    document.getElementById('btnSimEscape').addEventListener('click', () => { sim.a2Online = true; sim.dogX = 0.52; sim.dogY = 0.22; sim.fsmState = 'DENTRO_QUINTAL'; sim.animWaypoints = [{ x: 0.5, y: 0.24, hold: 4 }, { x: 0.5, y: 0.68, hold: 8 }, { x: 0.52, y: 0.92, hold: 14 }]; showToast('Simulando fuga...'); });
+    document.getElementById('btnSimReturn').addEventListener('click', () => { sim.a2Online = true; sim.dogX = 0.52; sim.dogY = 0.93; sim.fsmState = 'FORA_FUGIU'; sim.a1Filt = -96; sim.a2Filt = -94; sim.a1Level = 'WEAK'; sim.a2Level = 'WEAK'; sim.animWaypoints = [{ x: 0.5, y: 0.68, hold: 8 }, { x: 0.5, y: 0.24, hold: 10 }]; showToast('Simulando retorno...'); });
+    document.getElementById('btnSimSniff').addEventListener('click', () => { sim.a2Online = true; sim.dogX = 0.5; sim.dogY = 0.24; sim.fsmState = 'DENTRO_QUINTAL'; sim.animWaypoints = [{ x: 0.5, y: 0.68, hold: 7 }, { x: 0.58, y: 0.26, hold: 8 }]; showToast('Simulando visita ao portão...'); });
+    document.getElementById('btnToggleA2').addEventListener('click', () => { sim.a2Online = !sim.a2Online; document.getElementById('btnToggleA2').textContent = sim.a2Online ? 'Simular Queda A2' : 'Restaurar A2'; addLog(sim.a2Online ? 'BLE' : 'ALERT', sim.a2Online ? 'Âncora 2 reconectada.' : 'WATCHDOG: Âncora 2 offline!'); });
+
+    function syncRssi() {
+      const a1S = +document.getElementById('inA1Strong').value; let a1W = +document.getElementById('inA1Weak').value; if (a1W >= a1S - 4) { a1W = a1S - 4; document.getElementById('inA1Weak').value = a1W; }
+      const a2S = +document.getElementById('inA2Strong').value; let a2W = +document.getElementById('inA2Weak').value; if (a2W >= a2S - 4) { a2W = a2S - 4; document.getElementById('inA2Weak').value = a2W; }
+      cfg.a1Strong = a1S; cfg.a1Weak = a1W; cfg.a2Strong = a2S; cfg.a2Weak = a2W;
+      cfg.emaAlpha = +document.getElementById('inEma').value / 100; cfg.confirmMs = +document.getElementById('inConfirmSec').value * 100; cfg.lossMs = +document.getElementById('inLossSec').value * 100;
+      document.getElementById('valA1Strong').textContent = `${a1S} dBm`; document.getElementById('valA1Weak').textContent = `${a1W} dBm`; document.getElementById('hystA1').textContent = a1S - a1W;
+      document.getElementById('lblA1Strong').textContent = a1S; document.getElementById('lblA1Weak').textContent = a1W;
+      document.getElementById('valA2Strong').textContent = `${a2S} dBm`; document.getElementById('valA2Weak').textContent = `${a2W} dBm`; document.getElementById('hystA2').textContent = a2S - a2W;
+      document.getElementById('lblA2Strong').textContent = a2S; document.getElementById('lblA2Weak').textContent = a2W;
+      document.getElementById('valEma').textContent = cfg.emaAlpha.toFixed(2); document.getElementById('valConfirmSec').textContent = `${(cfg.confirmMs / 1000).toFixed(1)} s`; document.getElementById('valLossSec').textContent = `${(cfg.lossMs / 1000).toFixed(1)} s`;
+    }
+    ['inA1Strong', 'inA1Weak', 'inA2Strong', 'inA2Weak', 'inEma', 'inConfirmSec', 'inLossSec'].forEach(id => document.getElementById(id).addEventListener('input', syncRssi));
+    document.getElementById('btnCalYard').addEventListener('click', () => { const v = Math.round(sim.a1Filt) - 6; document.getElementById('inA1Strong').value = Math.max(-85, Math.min(-45, v)); document.getElementById('inA1Weak').value = Math.max(-95, Math.min(-55, v - 12)); syncRssi(); showToast('Referência Quintal capturada!'); });
+    document.getElementById('btnCalGate').addEventListener('click', () => { const v = Math.round(sim.a2Filt) - 5; document.getElementById('inA2Strong').value = Math.max(-85, Math.min(-45, v)); document.getElementById('inA2Weak').value = Math.max(-95, Math.min(-55, v - 12)); syncRssi(); showToast('Referência Portão capturada!'); });
+    document.getElementById('btnSaveRssi').addEventListener('click', () => { addLog('FSM', 'RSSI salvo na NVS.'); showToast('RSSI salvo na NVS!'); });
+    document.getElementById('btnSaveCollar').addEventListener('click', () => { cfg.collarName = document.getElementById('inCollarName').value.trim() || 'Coleira-C3'; cfg.petName = document.getElementById('inPetName').value.trim() || 'Pet'; document.getElementById('hdrCollarName').textContent = cfg.collarName; addLog('BLE', `Coleira salva: ${cfg.collarName}`); showToast('Coleira sincronizada com A2!'); });
+    document.querySelectorAll('.btn-select-collar').forEach(b => b.addEventListener('click', () => { document.getElementById('inCollarName').value = b.dataset.name; document.getElementById('inCollarMac').value = b.dataset.mac; showToast(`${b.dataset.name} selecionada.`); }));
+    document.getElementById('btnScanBle').addEventListener('click', () => { addLog('BLE', 'Varredura BLE: 3 dispositivos.'); showToast('Varredura BLE concluída'); });
+    document.getElementById('btnTestAlert').addEventListener('click', () => { addLog('ALERT', 'Alerta de teste disparado.'); showToast('Alerta de teste enviado!'); });
+    document.getElementById('btnSaveNet').addEventListener('click', () => { addLog('BLE', 'Rede salva na NVS.'); showToast('Rede salva!'); });
+    document.getElementById('logFilter').addEventListener('change', renderLogs);
+    document.getElementById('btnPauseLog').addEventListener('click', () => { sim.logsPaused = !sim.logsPaused; document.getElementById('btnPauseLog').textContent = sim.logsPaused ? 'Retomar' : 'Pausar'; if (!sim.logsPaused) renderLogs(); });
+    document.getElementById('btnClearLog').addEventListener('click', () => { sim.logs = []; document.getElementById('logCountBadge').textContent = '0'; renderLogs(); });
+    document.getElementById('btnExportCsv').addEventListener('click', () => {
+      const rows = ['timestamp,categoria,rssi_a1,rssi_a2,estado,mensagem', ...sim.logs.map(l => `${l.ts},${l.cat},${l.a1},${l.a2},${l.state},"${l.msg.replace(/"/g, '""')}"`)];
+      const url = URL.createObjectURL(new Blob([rows.join('\n')], { type: 'text/csv;charset=utf-8;' }));
+      const a = document.createElement('a'); a.href = url; a.download = 'coleira_ble_debug.csv'; a.click(); URL.revokeObjectURL(url);
+      showToast('CSV exportado!');
+    });
+
+    window.addEventListener('resize', () => { resizeCanvases(); drawYard(); drawChart(); });
+    syncRssi(); addEvent('IN', 'Sistema inicializado. Thor detectado no quintal.'); addLog('FSM', 'Âncora 1 iniciada (NimBLE + Wi-Fi STA).'); addLog('BLE', 'Âncora 2 detectada via BLE Relay (0xC01E).');
+    resizeCanvases(); for (let i = 0; i < 20; i++) { sim.historyA1.push(-58); sim.historyA2.push(-84); }
+    updateUI(); drawYard(); drawChart(); setInterval(stepSimulation, 260);
+  </script>
+</body>
+</html>
